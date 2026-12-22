@@ -1,0 +1,45 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "presence": {
+      "$uid": { ".read": "auth != null", ".write": "auth != null && auth.uid === $uid" }
+    },
+    "rooms": {
+      "$roomId": {
+        ".read": "auth != null",
+        ".write": "auth != null && (!data.exists() || data.child('meta/host').val() === auth.uid)",
+        "meta": {
+          ".write": "auth != null && (!data.exists() || data.child('host').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['host','type','teamSize','status']) && newData.child('teamSize').val() >= 1 && newData.child('teamSize').val() <= 3"
+        },
+        "roster": { ".write": "auth != null && root.child('rooms').child($roomId).child('meta/host').val() === auth.uid" },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && ((auth.uid === $uid && (data.exists() || newData.parent().parent().child('meta/status').val() === 'waiting')) || root.child('rooms').child($roomId).child('meta/host').val() === auth.uid)"
+          }
+        },
+        "inputs": { "$uid": { ".write": "auth != null && auth.uid === $uid" } },
+        "state": { ".write": "auth != null && root.child('rooms').child($roomId).child('meta/host').val() === auth.uid" }
+      }
+    },
+    "roomCodes": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.exists()) || (data.exists() && !newData.exists() && (!root.child('rooms').child(data.val()).exists() || root.child('rooms').child(data.val()).child('meta/host').val() === auth.uid)))"
+      }
+    },
+    "lobby": {
+      "$queue": {
+        ".read": "auth != null",
+        "$roomId": { ".write": "auth != null && (newData.child('host').val() === auth.uid || data.child('host').val() === auth.uid)" }
+      }
+    },
+    "invites": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$inv": { ".write": "auth != null && (auth.uid === $uid || newData.child('from').val() === auth.uid)" }
+      }
+    }
+  }
+}
