@@ -1,0 +1,46 @@
+name: Extract Beatball project
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Extract game files
+        shell: bash
+        run: |
+          archive="beatball-inspired-football-game-firebase-corrigido.zip"
+          if [ ! -f "$archive" ]; then
+            echo "Archive not found: $archive"
+            exit 1
+          fi
+          mkdir -p /tmp/beatball-extract
+          unzip -q "$archive" -d /tmp/beatball-extract
+          shopt -s dotglob nullglob
+          entries=(/tmp/beatball-extract/*)
+          if [ "${#entries[@]}" -eq 1 ] && [ -d "${entries[0]}" ]; then
+            source_dir="${entries[0]}"
+          else
+            source_dir="/tmp/beatball-extract"
+          fi
+          cp -a "$source_dir"/. .
+          rm -rf /tmp/beatball-extract
+      - name: Commit extracted project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No extracted files to commit."
+            exit 0
+          fi
+          git commit -m "Extract Beatball game project"
+          git push
